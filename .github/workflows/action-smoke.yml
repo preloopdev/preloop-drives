@@ -1,7 +1,9 @@
 name: Action smoke test
 
-# Resolves this action by its public name/ref (preloopdev/preloop-drives@v1),
-# exercising remote action resolution and the cache-hit output plumbing.
+# Resolves this action remotely at the v1 commit (pinned by SHA because
+# the preloopdev org requires full-length SHA pins; external consumers
+# can use the floating `preloopdev/preloop-drives@v1` ref), exercising
+# remote action resolution and the cache-hit output plumbing.
 # On GitHub-hosted runners the drive is not attached (a Preloop-runner
 # feature), so the marker reports cache-hit=false.
 
@@ -15,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: drive
-        uses: preloopdev/preloop-drives@v1
+        uses: preloopdev/preloop-drives@6ef74a73d895b81f7d4ed5c6f7935564bdec43f0 # v1
         with:
           key: smoke
           path: /mnt/build-cache
@@ -34,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: drive
-        uses: preloopdev/preloop-drives@v1
+        uses: preloopdev/preloop-drives@6ef74a73d895b81f7d4ed5c6f7935564bdec43f0 # v1
         with:
           mode: pip
       - name: Report preset declaration
