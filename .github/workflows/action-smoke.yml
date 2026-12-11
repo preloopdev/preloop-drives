@@ -1,0 +1,48 @@
+name: Action smoke test
+
+# Resolves this action by its public name/ref (preloopdev/preloop-drives@v1),
+# exercising remote action resolution and the cache-hit output plumbing.
+# On GitHub-hosted runners the drive is not attached (a Preloop-runner
+# feature), so the marker reports cache-hit=false.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  declare-drive:
+    runs-on: ubuntu-latest
+    steps:
+      - id: drive
+        uses: preloopdev/preloop-drives@v1
+        with:
+          key: smoke
+          path: /mnt/build-cache
+          size-mb: 1024
+      - name: Report declaration
+        env:
+          CACHE_HIT: ${{ steps.drive.outputs.cache-hit }}
+        run: |
+          echo "cache-hit=$CACHE_HIT"
+          case "$CACHE_HIT" in
+            true|false) ;;
+            *) echo "unexpected cache-hit value: '$CACHE_HIT'" >&2; exit 1 ;;
+          esac
+
+  declare-preset:
+    runs-on: ubuntu-latest
+    steps:
+      - id: drive
+        uses: preloopdev/preloop-drives@v1
+        with:
+          mode: pip
+      - name: Report preset declaration
+        env:
+          CACHE_HIT: ${{ steps.drive.outputs.cache-hit }}
+        run: |
+          echo "cache-hit=$CACHE_HIT"
+          case "$CACHE_HIT" in
+            true|false) ;;
+            *) echo "unexpected cache-hit value: '$CACHE_HIT'" >&2; exit 1 ;;
+          esac

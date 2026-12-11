@@ -1,0 +1,89 @@
+name: Preloop Drives
+description: >
+  Declare a persistent disk (a Preloop Drive) backed by a per-key cache
+  volume. On Preloop runners the disk is attached at the declared path
+  before the job runs; this step is the declaration marker and does
+  nothing at run time. On other runners it is a no-op marker that only
+  records the declaration.
+
+inputs:
+  key:
+    description: >
+      Disk identity within the repository. Jobs declaring the same key
+      attach the same disk. Must be a static string (no expressions): the
+      key is read at dispatch, before the job runs. Optional when `mode`
+      supplies one.
+    required: false
+  path:
+    description: >
+      Guest path the disk mounts at, e.g. /mnt/build-cache, ~/cache, or a
+      workspace-relative path. Must not be / or a system directory
+      (/etc, /usr, /bin, /sbin, /boot, /proc, /sys, /dev) and must not
+      escape the workspace with `..` components. Optional when `mode`
+      supplies one.
+    required: false
+  size-mb:
+    description: >
+      Size in MiB of a brand-new disk (clamped to 64–65536). Ignored once
+      the disk exists.
+    required: false
+    default: "8192"
+  protect:
+    description: >
+      When true, only default-branch jobs may write the disk's head.
+      Pull-request and fork jobs still read the disk, but their writes
+      are discarded.
+    required: false
+    default: "false"
+  mode:
+    description: >
+      Named preset supplying default key/path: pip, uv, poetry, maven,
+      bundler, playwright, or a fixed-kind cache (go, cargo, npm, yarn,
+      pnpm, gradle, docker) that needs no declaration. An explicit
+      `path:` overrides a preset.
+    required: false
+  save:
+    description: >
+      When false, the job clones and reads the disk but its writes are
+      discarded at finish (for matrix shards). Also accepts the pattern
+      ${{ github.ref == 'refs/heads/main' }} to save only on that branch.
+    required: false
+    default: "true"
+
+outputs:
+  cache-hit:
+    description: >
+      True when the drive clone came from an existing head, false on a
+      cold create (or when the drive was unavailable).
+    value: ${{ steps.declare.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Preloop Drive declared
+      id: declare
+      shell: bash
+      env:
+        DRIVE_KEY: ${{ inputs.key }}
+        DRIVE_PATH: ${{ inputs.path }}
+        DRIVE_MODE: ${{ inputs.mode }}
+        DRIVE_PROTECT: ${{ inputs.protect }}
+      run: |
+        # A preset (`mode:`) supplies the key when none is given; the
+        # runner publishes PRELOOP_DRIVE_<KEY>_STATE under that key.
+        effective_key="$DRIVE_KEY"
+        if [ -z "$effective_key" ]; then
+          effective_key="$DRIVE_MODE"
+        fi
+        echo "Preloop Drive declaration recorded: key='$effective_key' path='$DRIVE_PATH'."
+        echo "On Preloop runners the disk was attached before this job started; this step only records the declaration."
+        if [ "$DRIVE_PROTECT" = "true" ]; then
+          echo "Protected drive: writes from pull-request and fork jobs are discarded."
+        fi
+        key_env=$(printf '%s' "$effective_key" | tr 'a-z' 'A-Z' | sed 's/[^A-Z0-9_]/_/g')
+        state_var="PRELOOP_DRIVE_${key_env}_STATE"
+        if [ "${!state_var:-unavailable}" = "hit" ]; then
+          echo "cache-hit=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "cache-hit=false" >> "$GITHUB_OUTPUT"
+        fi
