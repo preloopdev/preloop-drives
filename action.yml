@@ -45,8 +45,9 @@ inputs:
   save:
     description: >
       When false, the job clones and reads the disk but its writes are
-      discarded at finish (for matrix shards). Also accepts the pattern
-      ${{ github.ref == 'refs/heads/main' }} to save only on that branch.
+      discarded at finish (for matrix shards). Also accepts a caller-side
+      expression comparing github.ref to a branch ref (for example, ref
+      equals 'refs/heads/main') to save only on that branch.
     required: false
     default: "true"
 
