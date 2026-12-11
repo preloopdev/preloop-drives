@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: drive
-        uses: preloopdev/preloop-drives@6ef74a73d895b81f7d4ed5c6f7935564bdec43f0 # v1
+        uses: preloopdev/preloop-drives@8e0e4fd9db9f47273008e055a0928b21557f02db # v1
         with:
           key: smoke
           path: /mnt/build-cache
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: drive
-        uses: preloopdev/preloop-drives@6ef74a73d895b81f7d4ed5c6f7935564bdec43f0 # v1
+        uses: preloopdev/preloop-drives@8e0e4fd9db9f47273008e055a0928b21557f02db # v1
         with:
           mode: pip
       - name: Report preset declaration
