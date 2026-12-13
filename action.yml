@@ -31,8 +31,18 @@ inputs:
   protect:
     description: >
       When true, only default-branch jobs may write the disk's head.
-      Pull-request and fork jobs still read the disk, but their writes
-      are discarded.
+      Pull-request jobs read the disk but their writes are discarded.
+      Fork jobs do not read it at all unless `fork-read` is true.
+    required: false
+    default: "false"
+  fork-read:
+    description: >
+      When true, fork PR jobs clone the trusted head and read whatever
+      trusted jobs saved there. Default false: fork jobs get a fresh
+      empty disk instead, so nothing saved on the trusted head (including
+      any secret a trusted job wrote under a name the credential scrub
+      does not list) is readable by fork-controlled code. Only opt in
+      when disclosing the trusted head to the fork's author is acceptable.
     required: false
     default: "false"
   mode:
@@ -69,17 +79,27 @@ runs:
         DRIVE_PATH: ${{ inputs.path }}
         DRIVE_MODE: ${{ inputs.mode }}
         DRIVE_PROTECT: ${{ inputs.protect }}
+        DRIVE_FORK_READ: ${{ inputs.fork-read }}
       run: |
         # A preset (`mode:`) supplies the key when none is given; the
         # runner publishes PRELOOP_DRIVE_<KEY>_STATE under that key.
+        # Apply the same default here before building the state variable
+        # name, or a preset with no explicit key looks up an empty key and
+        # `cache-hit` is always false. An explicit key wins. Preset names
+        # are matched case-insensitively with whitespace stripped by the
+        # scan, and every preset's default key is its normalized mode
+        # name — so `" pip "` looks up PRELOOP_DRIVE_PIP_STATE.
         effective_key="$DRIVE_KEY"
         if [ -z "$effective_key" ]; then
-          effective_key="$DRIVE_MODE"
+          effective_key=$(printf '%s' "$DRIVE_MODE" | tr 'A-Z' 'a-z' | tr -d '[:space:]')
         fi
         echo "Preloop Drive declaration recorded: key='$effective_key' path='$DRIVE_PATH'."
         echo "On Preloop runners the disk was attached before this job started; this step only records the declaration."
         if [ "$DRIVE_PROTECT" = "true" ]; then
-          echo "Protected drive: writes from pull-request and fork jobs are discarded."
+          echo "Protected drive: writes from pull-request jobs are discarded."
+        fi
+        if [ "$DRIVE_FORK_READ" = "true" ]; then
+          echo "Fork jobs read the trusted head (fork-read): anything saved there is visible to fork PRs."
         fi
         key_env=$(printf '%s' "$effective_key" | tr 'a-z' 'A-Z' | sed 's/[^A-Z0-9_]/_/g')
         state_var="PRELOOP_DRIVE_${key_env}_STATE"

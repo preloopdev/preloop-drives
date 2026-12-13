@@ -42,7 +42,8 @@ log on Preloop runners).
 | `key`     | unless `mode` | —        | Disk identity within the repository. The same key in a later job attaches the same disk. |
 | `path`    | unless `mode` | —        | Guest path the disk mounts at: absolute (`/mnt/build-cache`), `~/…` (home-relative), or workspace-relative. Must not be `/` or under a system directory (`/etc`, `/usr`, `/bin`, `/sbin`, `/boot`, `/proc`, `/sys`, `/dev`), and must not escape the workspace. |
 | `size-mb` | no            | `8192`   | Size of a brand-new disk in MiB, clamped to 64–65536. Ignored once the disk exists. |
-| `protect` | no            | `false`  | When `true`, only default-branch jobs may write the disk's head. Pull-request and fork jobs read the disk, but their writes are discarded. |
+| `protect` | no            | `false`  | When `true`, only default-branch jobs may write the disk's head. Pull-request jobs read the disk but their writes are discarded; fork jobs do not read it at all unless `fork-read` is true. |
+| `fork-read` | no          | `false`  | When `true`, fork PR jobs clone the trusted head and read whatever trusted jobs saved there. Default `false`: fork jobs get a fresh empty disk instead, so nothing saved on the trusted head (including any secret a trusted job wrote under a name the credential scrub does not list) is readable by fork-controlled code. Only opt in when disclosing the trusted head to the fork's author is acceptable. |
 | `mode`    | no            | —        | Named preset supplying a default `key`/`path` (see below). An explicit `path:` overrides it. |
 | `save`    | no            | `true`   | When `false`, the job reads the disk but its writes are discarded at finish (useful for matrix shards). Also accepts `${{ github.ref == 'refs/heads/main' }}` to save only on that branch. |
 
